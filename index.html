@@ -993,6 +993,30 @@
     @media (prefers-reduced-motion: reduce) {
       *,*::before,*::after { transition:none !important; }
     }
+
+    /* Real-book cover treatment: spine, page edge, shelf shadow */
+    .book-cover-frame, .row-cover, .carousel-cover-wrap, .banner-cover-frame, .prog-thumb {
+      position: relative;
+      border: none !important;
+      border-radius: 2px 7px 7px 2px !important;
+      box-shadow: 7px 9px 20px rgba(37,28,21,.24), 2px 3px 6px rgba(37,28,21,.16) !important;
+    }
+    .book-cover-frame::before, .row-cover::before, .carousel-cover-wrap::before,
+    .banner-cover-frame::before, .prog-thumb::before {
+      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      border-radius: inherit;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.30) 0, rgba(0,0,0,.16) 3px, rgba(255,255,255,.38) 5px, rgba(0,0,0,.10) 8px, rgba(0,0,0,0) 13px),
+        linear-gradient(90deg, rgba(0,0,0,0) calc(100% - 5px), rgba(255,255,255,.65) calc(100% - 4px), rgba(0,0,0,.14) 100%);
+    }
+    .book-cover-frame::after, .row-cover::after, .carousel-cover-wrap::after,
+    .banner-cover-frame::after, .prog-thumb::after {
+      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      border-radius: inherit;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, rgba(255,255,255,.55) 1px 2px) bottom / 100% 4px no-repeat,
+        linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 18%);
+    }
   </style>
 </head>
 <body>
