@@ -21,7 +21,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Baloo+2:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Myanmar:wght@400;500;600&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Baloo+2:wght@800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Myanmar:wght@400;500;600&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -295,6 +295,7 @@
     }
 
     /* ==================== HORIZONTAL SCROLL & CARDS ==================== */
+    #view-home section { content-visibility: auto; contain-intrinsic-size: auto 320px; }
     .h-scroll {
       display: flex;
       gap: 14px;
@@ -1097,13 +1098,13 @@
       position: fixed; inset: 0; z-index: 120; pointer-events: none;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
       background: rgba(253,246,233,.94); opacity: 0; visibility: hidden;
-      transition: opacity .18s ease, visibility .18s;
+      transition: opacity .12s ease, visibility .12s;
     }
     #duck-loading.run { opacity: 1; visibility: visible; }
     .duck-loading-img {
       width: 118px; height: 152px;
       filter: drop-shadow(0 12px 18px rgba(37,28,21,.18));
-      animation: duckLoadingBob .8s ease-in-out infinite; transform-origin: 50% 90%;
+      animation: duckLoadingBob .5s ease-in-out infinite; transform-origin: 50% 90%;
     }
     @keyframes duckLoadingBob {
       0%,100% { transform: translateY(0) rotate(-2deg); }
@@ -1112,7 +1113,7 @@
     .duck-loading-dots { display: flex; gap: 7px; }
     .duck-loading-dots span {
       width: 9px; height: 9px; border-radius: 50%; background: var(--orange, #FF7614);
-      animation: duckDotBounce .8s ease-in-out infinite;
+      animation: duckDotBounce .5s ease-in-out infinite;
     }
     .duck-loading-dots span:nth-child(2) { background: var(--teal, #00979A); animation-delay: .15s; }
     .duck-loading-dots span:nth-child(3) { background: var(--gold, #FFC518); animation-delay: .3s; }
@@ -7207,7 +7208,10 @@
 `;
     const VOCAB_POS = {N:'Noun',V:'Verb',I:'i-Adj',A:'na-Adj',D:'Adverb',E:'Expression',P:'Pronoun',C:'Conjunction',X:'Noun / Adverb'};
     const VOCAB_FIX = {'違い（ちがい）':'ちがい','必ず':'かならず','お疲れ様（つかれさま）':'おつかれさま','引っ越（ひっこ）して':'ひっこして','思いやり':'おもいやり','手入れ（ていれ）':'ていれ','飼い主（かいぬし）':'かいぬし','菜の花（なのはな）':'なのはな','落ちこぼれ':'おちこぼれ','陽だまり':'ひだまり','戸惑（とまど）':'戸惑う|とまどう','見失（みうしな）':'見失う|みうしなう'};
-    const VOCAB_DICT = VOCAB_RAW.split('\n').map(line => {
+    let _vocabDict = null;
+    function getVocabDict() {
+      if (_vocabDict) return _vocabDict;
+      _vocabDict = VOCAB_RAW.split('\n').filter(line => line.trim()).map(line => {
       const [key, code, mm] = line.split('|');
       let word = key.replace(/（[^）]*）/g, '');
       let reading = key.replace(/([\u4E00-\u9FFF々]+)（([^）]+)）/g, '$2').replace(/（[^）]*）/g, '');
@@ -7215,6 +7219,14 @@
       if (fix) { if (fix.includes('|')) [word, reading] = fix.split('|'); else reading = fix; }
       return { key, word, reading, pos: VOCAB_POS[code] || 'Noun', mm };
     }).sort((a, b) => b.key.length - a.key.length);
+      _vocabByFirst = {};
+      _vocabDict.forEach((entry, dictIdx) => {
+        const c = entry.key[0];
+        (_vocabByFirst[c] = _vocabByFirst[c] || []).push(dictIdx);
+      });
+      return _vocabDict;
+    }
+    let _vocabByFirst = null;
 
     function getLevel(s) {
       const id = typeof s === 'string' ? s : s.id;
@@ -8686,7 +8698,12 @@ function bannerArtHtml(story) {
     function renderInteractiveSentence(rawJa, sentIdx) {
       if (sentIdx === 0) vocabSeen = {};
       let matches = [];
-      VOCAB_DICT.forEach((entry, dictIdx) => {
+      const dict = getVocabDict();
+      const cand = new Set();
+      for (const ch of rawJa) { const l = _vocabByFirst[ch]; if (l) l.forEach(i => cand.add(i)); }
+      [...cand].sort((a, b) => a - b).forEach(dictIdx => {
+        const entry = dict[dictIdx];
+        if (!entry.key) return;
         let pos = 0;
         while ((pos = rawJa.indexOf(entry.key, pos)) !== -1) {
           const end = pos + entry.key.length;
@@ -8768,7 +8785,11 @@ function bannerArtHtml(story) {
       ).join('');
     }
 
+    const _shelfCache = {};
     function renderShelfPreview(level, rowId, countId) {
+      const sig = state.done.join(',');
+      if (_shelfCache[rowId] === sig) return;
+      _shelfCache[rowId] = sig;
       const list = STORIES.filter(s => getLevel(s) === level);
       const countEl = document.getElementById(countId); if (countEl) countEl.textContent = list.length;
       document.getElementById(rowId).innerHTML = list.slice(0, 5).map(s => `
@@ -8932,7 +8953,7 @@ function bannerArtHtml(story) {
 
     function openVocabPopover(dictIdx, el, e) {
       e.stopPropagation();
-      const item = VOCAB_DICT[dictIdx];
+      const item = getVocabDict()[dictIdx];
       if (!item) return;
       document.querySelectorAll('.vocab-term.selected').forEach(n => n.classList.remove('selected'));
       if (el) el.classList.add('selected');
@@ -8952,7 +8973,7 @@ function bannerArtHtml(story) {
 
     function speakCurrentVocab() {
       if (state.activeVocabIdx === null) return;
-      speakText(VOCAB_DICT[state.activeVocabIdx].reading);
+      speakText(getVocabDict()[state.activeVocabIdx].reading);
     }
 
     function speakText(text) {
@@ -9086,9 +9107,9 @@ function bannerArtHtml(story) {
       if (!duckNavReady) { duckNavReady = true; return; }
       const el = document.getElementById('duck-loading');
       if (!el) return;
-      el.classList.add('run');
       clearTimeout(el._duckTimer);
-      el._duckTimer = setTimeout(() => el.classList.remove('run'), duckReducedMotion() ? 450 : 800);
+      el._duckTimer = setTimeout(() => el.classList.remove('run'), duckReducedMotion() ? 200 : 350);
+      el.classList.add('run');
     }
     let duckToastTimer = null;
     function duckBookmarkToast() {
