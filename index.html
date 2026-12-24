@@ -21,7 +21,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Baloo+2:wght@800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Myanmar:wght@400;500;600&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Baloo+2:wght@800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Myanmar:wght@400;500;600&family=Noto+Serif+JP:wght@500;700&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -1207,6 +1207,43 @@
       .duck-celebrate-img, .duck-celebrate-card { animation: none !important; }
       .duck-confetti, .duck-heart-pop { display: none !important; }
       #duck-toast { transition: none !important; }
+    }
+
+    /* Reader banner (approved): diary paper, ruled lines under text, taped cover card right */
+    .reader-banner-card { grid-template-columns: minmax(0, 1fr) 32%;
+      background: #FFFBF2; }
+    .theme-dark .reader-banner-card { background: #232B36; }
+    .reader-banner-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 64%; z-index: 0; pointer-events: none;
+      background: repeating-linear-gradient(180deg, transparent 0 35px, rgba(180,150,110,.30) 35px 36px);
+      background-position: 0 14px; }
+    .theme-dark .reader-banner-card::before {
+      background: repeating-linear-gradient(180deg, transparent 0 35px, rgba(255,255,255,.10) 35px 36px);
+      background-position: 0 14px; }
+    .reader-banner-text { grid-column: 1; grid-row: 1; background: none;
+      border-radius: 0; padding: 0; box-shadow: none; }
+    .theme-dark .reader-banner-text { color: #F3EDE2; }
+    .theme-dark .reader-banner-text .reader-author { color: #B9AE9F; }
+    .reader-banner-text .reader-ja-h1 { font-family: 'Zen Maru Gothic', var(--font-jp); font-weight: 700; }
+    .reader-banner-text .reader-author { font-size: 11px; }
+    .banner-spacer { grid-column: 2; grid-row: 1; }
+    .reader-banner-art { left: auto; right: 16px; top: 16px; bottom: 16px; width: 29%;
+      aspect-ratio: auto; z-index: 3; transform: rotate(3deg);
+      background: var(--banner-bg, #FFF6E8); border-radius: 18px;
+      box-shadow: 0 12px 26px rgba(37,28,21,.18);
+      -webkit-mask-image: none; mask-image: none; }
+    .reader-banner-art::before { content: ""; position: absolute; z-index: 2;
+      top: -11px; left: 50%; width: 58%; height: 24px;
+      transform: translateX(-50%) rotate(-2deg);
+      background: var(--banner-tape, #FFC518); opacity: .88;
+      clip-path: polygon(2% 12%, 98% 0, 100% 88%, 0 100%); }
+    .reader-banner-art svg { position: relative; z-index: 1; border-radius: 18px; }
+    .reader-banner-card::after { background: none; }
+    @media (max-width: 430px) {
+      .reader-banner-card { grid-template-columns: minmax(0, 1fr) 34%; }
+      .reader-banner-card::before { width: 62%; }
+      .reader-banner-art { right: 12px; top: 12px; bottom: 12px; width: 31%; border-radius: 15px; }
+      .reader-banner-art svg { border-radius: 15px; }
     }
   </style>
 </head>
@@ -8675,15 +8712,13 @@ function bannerArtHtml(story) {
   // Blank title cards (text removed) would leave an empty white box; drop them, keep scene frames.
   svg = svg.replace(/<rect x="[\d.]+" y="[\d.]+" width="(?:1[6-9]\d|2\d\d)" height="(?:9\d|1[0-4]\d)" rx="(?:1[6-9]|20)" fill="#FFFDF8" stroke="#33302B"[^>]*\/>/g, '');
   svg = svg.replace(/gr-/g, 'grb-');
-  svg = svg.replace('viewBox="0 0 300 400"', 'viewBox="18 68 264 264"');
+  svg = svg.replace('viewBox="0 0 300 400"', 'viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet"');
   const m = svg.match(/<rect width="300" height="400" fill="(#[0-9A-Fa-f]{6})"\/>/);
   const bg = m ? m[1] : '#FFF6E8';
   const n = parseInt(bg.slice(1), 16);
   const lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
   const dark = lum < 0.42;
-  return { svg, bg,
-    scrim: dark ? 'rgba(255,251,243,.94)' : 'rgba(255,251,243,.58)',
-    scrimMid: dark ? 'rgba(255,251,243,.62)' : 'rgba(255,251,243,.24)' };
+  return { svg, bg, textBg: dark ? '#FFF6E8' : bg };
 }
 
 
@@ -8898,8 +8933,7 @@ function bannerArtHtml(story) {
       document.getElementById('r-banner-art').innerHTML = bannerArt.svg;
       const bannerCard = document.getElementById('reader-banner-card');
       bannerCard.style.setProperty('--banner-bg', bannerArt.bg);
-      bannerCard.style.setProperty('--banner-scrim', bannerArt.scrim);
-      bannerCard.style.setProperty('--banner-scrim-mid', bannerArt.scrimMid);
+      bannerCard.style.setProperty('--banner-tape', '#FFC518');
       const badge = document.getElementById('r-badge');
       badge.className = lvl === 'N1' ? 'badge-n1' : lvl === 'N2' ? 'badge-n2' : lvl === 'N3' ? 'badge-n3' : lvl === 'N4' ? 'badge-n4' : 'badge-n5';
       badge.textContent = lvl;
